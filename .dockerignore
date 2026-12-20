@@ -1,0 +1,12 @@
+
+**/node_modules
+**/dist
+**/target
+**/.git
+**/.idea
+**/.vscode
+**/*.log
+**/.env
+**/.env.*
+**/application-local.properties
+dashboard/.env.local

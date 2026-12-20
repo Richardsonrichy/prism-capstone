@@ -1,5 +1,29 @@
-__pycache__/
+﻿# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.template
+
+# Java / Maven
+target/
+*.class
+
+# Node.js
+node_modules/
+dist/
+coverage/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# IDE and OS files
+.idea/
 .DS_Store
+Thumbs.db
+# Python and local database files
+__pycache__/
+*.py[cod]
 *.sqlite
 *.sqlite3
 *.db

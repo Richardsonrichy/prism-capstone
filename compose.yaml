@@ -1,0 +1,90 @@
+﻿services:
+  mysql:
+    image: mysql:8.4
+    container_name: prism-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: prism
+      MYSQL_ROOT_PASSWORD: ${PRISM_DB_PASSWORD:?Set PRISM_DB_PASSWORD in .env}
+    ports:
+      - "3307:3306"
+    volumes:
+      - prism-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${PRISM_DB_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  provider-alpha:
+    build:
+      context: ./official-pack/prism-capstone-main/scripts
+      dockerfile: Dockerfile
+    container_name: prism-provider-alpha
+    command: ["python", "mock_provider.py", "--port", "9001", "--name", "alpha"]
+    ports:
+      - "9001:9001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9001/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  provider-beta:
+    build:
+      context: ./official-pack/prism-capstone-main/scripts
+      dockerfile: Dockerfile
+    container_name: prism-provider-beta
+    command: ["python", "mock_provider.py", "--port", "9002", "--name", "beta"]
+    ports:
+      - "9002:9002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9002/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: prism-gateway
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8080
+      PRISM_DB_URL: jdbc:mysql://mysql:3306/prism
+      PRISM_DB_USERNAME: root
+      PRISM_DB_PASSWORD: ${PRISM_DB_PASSWORD:?Set PRISM_DB_PASSWORD in .env}
+      PRISM_ADMIN_TOKEN: ${PRISM_ADMIN_TOKEN:?Set PRISM_ADMIN_TOKEN in .env}
+      PRISM_ALPHA_URL: http://provider-alpha:9001
+      PRISM_ALPHA_API_KEY: mock-key-alpha
+      PRISM_BETA_URL: http://provider-beta:9002
+      PRISM_BETA_API_KEY: mock-key-beta
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_EMBEDDING_MODEL: nomic-embed-text
+      OLLAMA_TIMEOUT_SECONDS: 2
+    ports:
+      - "8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      provider-alpha:
+        condition: service_healthy
+      provider-beta:
+        condition: service_healthy
+
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: prism-dashboard
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - gateway
+
+volumes:
+  prism-mysql-data:
