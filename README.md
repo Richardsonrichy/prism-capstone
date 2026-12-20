@@ -233,3 +233,8 @@ docker compose down
 ``
 
 Use docker compose down -v only when you intend to delete the persisted MySQL data.
+
+
+## Capstone Submission
+
+This repository contains the completed Prism LLM Gateway and Semantic Cache capstone project.
